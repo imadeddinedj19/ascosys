@@ -60,8 +60,10 @@ export function Combobox({
       const insideDropdown = dropdownRef.current?.contains(t);
       if (!insideTrigger && !insideDropdown) setOpen(false);
     }
-    // Ferme si l'utilisateur fait défiler ou redimensionne — la position figée deviendrait fausse.
-    function onReflow() { setOpen(false); }
+    function onReflow(event: Event) {
+      if (event.target instanceof Node && dropdownRef.current?.contains(event.target)) return;
+      setOpen(false);
+    }
     document.addEventListener("mousedown", onDown);
     window.addEventListener("scroll", onReflow, true);
     window.addEventListener("resize", onReflow);
@@ -138,7 +140,7 @@ export function Combobox({
               className="h-9 w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
             />
           </div>
-          <ul className="max-h-60 overflow-y-auto py-1">
+          <ul className="max-h-60 overflow-y-auto overscroll-contain py-1">
             {filtered.length === 0 ? (
               <li className="px-3 py-2 text-sm text-muted-foreground">{emptyText}</li>
             ) : filtered.map((o, i) => (

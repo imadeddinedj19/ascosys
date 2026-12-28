@@ -101,7 +101,10 @@ export function HeaderMenu({
         btnRef.current && !btnRef.current.contains(e.target as Node)
       ) setOpen(false);
     }
-    function onReflow() { setOpen(false); }
+    function onReflow(event: Event) {
+      if (event.target instanceof Node && menuRef.current?.contains(event.target)) return;
+      setOpen(false);
+    }
     document.addEventListener("mousedown", onDown);
     window.addEventListener("scroll", onReflow, true);
     window.addEventListener("resize", onReflow);
@@ -173,7 +176,7 @@ export function HeaderMenu({
                 placeholder="Rechercher une valeur…"
                 className="mb-1 h-7 w-full rounded border border-border bg-input px-2 text-xs text-foreground outline-none placeholder:text-muted-foreground"
               />
-              <ul className="max-h-48 overflow-y-auto">
+              <ul className="max-h-48 overflow-y-auto overscroll-contain">
                 {distinct.map((v) => (
                   <li key={v}>
                     <button type="button" onClick={() => toggleValue(v)} className="flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm text-muted hover:bg-surface">
