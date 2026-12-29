@@ -29,7 +29,7 @@ export function StatCard({
       <div className="flex items-start justify-between">
         <div className="min-w-0">
           <p className="text-sm text-muted-foreground">{label}</p>
-          <p className="mt-2 text-2xl font-semibold text-foreground truncate">{value}</p>
+          <p className="mt-2 text-2xl font-semibold text-foreground [overflow-wrap:anywhere]">{value}</p>
           {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
         </div>
         <span className={cn("rounded-md border border-border bg-surface-2 p-2", accentClass)}>

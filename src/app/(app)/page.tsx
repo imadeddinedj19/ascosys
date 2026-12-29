@@ -1,124 +1,395 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import {
-  Users, Package, Receipt, Wallet, ArrowRight, Scissors, Coins, UsersRound,
+  ArrowUpRight,
+  Plus,
+  Wallet,
+  Users,
+  Receipt,
+  Banknote,
+  Landmark,
 } from "lucide-react";
-import { PageHeader } from "@/components/layout/page-header";
-import { StatCard } from "@/components/ui/stat-card";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { RevenueChart, type RevenuePoint } from "@/components/dashboard/revenue-chart";
+import { Card } from "@/components/ui/card";
+import { RevenueChart } from "@/components/dashboard/revenue-chart";
+import { Rank } from "@/components/dashboard/rank";
 import { formatDZD } from "@/lib/format";
-import { createClient } from "@/lib/supabase/server";
+import {
+  period,
+  presets,
+  displayDate,
+  type Query,
+  type Period,
+} from "@/lib/dashboard";
+import { dashboard, products } from "@/lib/dashboard-data";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 export const metadata = { title: "Tableau de bord · AscoSys" };
-
-const shortcuts = [
-  { href: "/clients", label: "Gérer les clients", icon: Users },
-  { href: "/produits", label: "Catalogue produits", icon: Package },
-  { href: "/formes", label: "Formes de découpe", icon: Scissors },
-  { href: "/ventes/nouveau", label: "Nouvelle vente / facture", icon: Receipt },
-  { href: "/tresorerie", label: "Trésorerie", icon: Coins },
-  { href: "/salaires", label: "Salaires", icon: UsersRound },
-];
-
-type Stats = {
-  caMois: number;
-  encaissementsMois: number;
-  soldeClients: number;
-  soldeCaisse: number;
-  revenue: RevenuePoint[];
-};
-
-function monthKey(d: Date) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; }
-
-async function getStats(): Promise<Stats> {
-  const supabase = await createClient();
-  const [{ data: docs }, { data: pays }, { data: balances }, { data: treso }] = await Promise.all([
-    supabase.from("sales_documents").select("date, total_ttc, statut"),
-    supabase.from("payments").select("date, montant"),
-    supabase.from("client_balance").select("solde"),
-    supabase.from("transactions_running").select("solde, date, created_at").order("date", { ascending: false }).order("created_at", { ascending: false }).limit(1),
-  ]);
-
-  const now = new Date();
-  const curKey = monthKey(now);
-
-  const caMois = (docs ?? [])
-    .filter((d) => d.statut !== "brouillon" && d.date?.slice(0, 7) === curKey)
-    .reduce((s, d) => s + Number(d.total_ttc), 0);
-
-  const encaissementsMois = (pays ?? [])
-    .filter((p) => p.date?.slice(0, 7) === curKey)
-    .reduce((s, p) => s + Number(p.montant), 0);
-
-  const soldeClients = (balances ?? []).reduce((s, b) => s + Number(b.solde), 0);
-  const soldeCaisse = treso && treso.length ? Number(treso[0].solde) : 0;
-
-  // 6 derniers mois
-  const months: { key: string; label: string }[] = [];
-  for (let i = 5; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    months.push({ key: monthKey(d), label: new Intl.DateTimeFormat("fr-FR", { month: "short" }).format(d) });
-  }
-  const revenue: RevenuePoint[] = months.map((m) => ({
-    label: m.label,
-    total: (docs ?? [])
-      .filter((d) => d.statut !== "brouillon" && d.date?.slice(0, 7) === m.key)
-      .reduce((s, d) => s + Number(d.total_ttc), 0),
-  }));
-
-  return { caMois, encaissementsMois, soldeClients, soldeCaisse, revenue };
-}
-
-export default async function DashboardPage() {
-  const demo = !isSupabaseConfigured();
-  const stats: Stats = demo
-    ? { caMois: 0, encaissementsMois: 0, soldeClients: 0, soldeCaisse: 0, revenue: [] }
-    : await getStats();
-
+const money = (n: number) => formatDZD(n / 100);
+const pill =
+  "inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium hover:bg-surface-2";
+const layout =
+  "grid gap-4 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 min-[1600px]:grid-cols-4";
+const title = "text-base font-semibold mb-4";
+function delta(now: number, before: number) {
+  if (!before) return now ? "Sans base de comparaison" : "Aucune activité";
+  const pct = (100 * (now - before)) / Math.abs(before);
   return (
-    <div className="space-y-7">
-      <PageHeader title="Tableau de bord" description="Vue d'ensemble de l'activité — ASCO Trading Group" />
-
-      {demo && (
-        <Card className="border-warning/30 bg-warning/5">
-          <CardContent className="pt-5 text-sm text-warning/90">
-            <p className="font-medium text-warning">Mode démonstration</p>
-            <p className="mt-1">
-              Connectez votre projet Supabase (voir <code className="font-mono">.env.local</code>) puis exécutez{" "}
-              <code className="font-mono">supabase/migrations/0001_init.sql</code> pour activer les chiffres réels.
-            </p>
-          </CardContent>
-        </Card>
-      )}
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Chiffre d'affaires (mois)" value={formatDZD(stats.caMois)} icon={Receipt} />
-        <StatCard label="Encaissements (mois)" value={formatDZD(stats.encaissementsMois)} icon={Wallet} accent="success" />
-        <StatCard label="Solde clients" value={formatDZD(stats.soldeClients)} icon={Users} accent="warning" />
-        <StatCard label="Solde trésorerie" value={formatDZD(stats.soldeCaisse)} icon={Coins} />
+    pct.toLocaleString("fr-FR", {
+      signDisplay: "exceptZero",
+      maximumFractionDigits: 1,
+    }) + " %"
+  );
+}
+function Filters({ p }: { p: Period }) {
+  const url = (key: string, source: string) =>
+    "/?p=" +
+    key +
+    "&source=" +
+    source +
+    (key === "custom" ? "&from=" + p.from + "&to=" + p.to : "");
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-2xl font-semibold tracking-tight">
+            Vue d’ensemble
+          </h2>
+          <p className="text-sm text-muted mt-1">
+            {displayDate(p.from)} – {displayDate(p.to)}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <details className="relative">
+            <summary className={pill + " cursor-pointer"}>
+              Accès rapides ▾
+            </summary>
+            <div className="absolute left-0 mt-1 z-10 rounded-lg border p-1 bg-card shadow-lg w-52">
+              {[
+                ["Clients", "/clients"],
+                ["Produits", "/produits"],
+                ["Formes de découpe", "/formes"],
+                ["Trésorerie", "/tresorerie"],
+                ["Salaires", "/salaires"],
+              ].map(([label, url]) => (
+                <Link
+                  className="block p-2 text-sm rounded hover:bg-surface-2"
+                  key={url}
+                  prefetch={false}
+                  href={url}
+                >
+                  {label}
+                </Link>
+              ))}
+            </div>
+          </details>
+          <Link prefetch={false} href="/paiements" className={pill}>
+            <Wallet size={16} />
+            Paiements
+          </Link>
+          <Link
+            prefetch={false}
+            href="/ventes/nouveau?type=bon"
+            className={pill}
+          >
+            Nouveau BL
+          </Link>
+          <Link
+            href="/ventes/nouveau?type=facture"
+            className={
+              pill +
+              " bg-primary text-primary-foreground hover:bg-primary hover:brightness-110"
+            }
+          >
+            <Plus size={16} />
+            Nouvelle facture
+          </Link>
+        </div>
       </div>
-
-      <Card>
-        <CardHeader><CardTitle>Chiffre d&apos;affaires — 6 derniers mois</CardTitle></CardHeader>
-        <CardContent>
-          <RevenueChart data={stats.revenue} />
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader><CardTitle>Accès rapides</CardTitle></CardHeader>
-        <CardContent>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {shortcuts.map(({ href, label, icon: Icon }) => (
-              <Link key={href} href={href} className="group flex items-center justify-between rounded-lg border border-border bg-surface-2/40 px-4 py-3 text-sm transition-colors hover:border-primary/40 hover:bg-surface-2">
-                <span className="flex items-center gap-3"><Icon className="size-4 text-primary" />{label}</span>
-                <ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <nav aria-label="Période" className="flex flex-wrap gap-1">
+          {Object.entries(presets).map(([key, label]) => (
+            <Link
+              key={key}
+              href={url(key, p.source)}
+              prefetch={false}
+              scroll={false}
+              aria-current={p.key === key ? "page" : undefined}
+              className="rounded-md px-3 py-2 text-sm text-muted hover:bg-surface-2 aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary aria-[current=page]:font-semibold"
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+        <nav
+          aria-label="Type de vente"
+          className="inline-flex rounded-lg bg-surface-2 p-1"
+        >
+          {["facture", "bon"].map((s) => (
+            <Link
+              key={s}
+              prefetch={false}
+              scroll={false}
+              href={url(p.key, s)}
+              aria-current={p.source === s ? "page" : undefined}
+              className="rounded-md text-sm px-3 py-2 aria-[current=page]:bg-card aria-[current=page]:shadow-sm aria-[current=page]:font-semibold"
+            >
+              {s === "bon" ? "Bons de livraison" : "Factures"}
+            </Link>
+          ))}
+        </nav>
+      </div>
+      {p.key === "custom" && (
+        <form
+          key={p.from + p.to}
+          action="/"
+          className="flex flex-wrap gap-3 items-end"
+        >
+          <input type="hidden" name="p" value="custom" />
+          <input type="hidden" name="source" value={p.source} />
+          {(["from", "to"] as const).map((k) => (
+            <label key={k} className="text-sm">
+              {k === "from" ? "Du" : "Au"}
+              <input
+                name={k}
+                required
+                type="date"
+                defaultValue={p[k]}
+                min="1900-01-01"
+                max={p.today}
+                className="block rounded-md bg-surface border p-2"
+              />
+            </label>
+          ))}
+          <button className={pill}>Appliquer</button>
+        </form>
+      )}
+    </div>
+  );
+}
+function Failure() {
+  return (
+    <p role="alert" className="text-danger p-4 border rounded-lg">
+      Données indisponibles. Actualisez la page pour réessayer.
+    </p>
+  );
+}
+async function ProductList({ p }: { p: Period }) {
+  const items = await products(p).catch((e) => {
+    console.error("dashboard products", e.message);
+    return null;
+  });
+  return items ? (
+    <Rank
+      rows={items.value}
+      quantities={items.qty.map((r) => ({ ...r, value: r.qty }))}
+    />
+  ) : (
+    <Failure />
+  );
+}
+async function Overview({ p }: { p: Period }) {
+  const s = await dashboard(p).catch((e) => {
+    console.error("dashboard summary", e.message);
+    return null;
+  });
+  if (!s) return <Failure />;
+  const invoice = p.source === "facture";
+  const label = invoice ? "Factures TTC" : "BL TTC";
+  const route = invoice ? "/factures" : "/bons-livraison";
+  const name = (id: string) => s.names.get(id) ?? "Client sans nom";
+  const metrics = [
+    [
+      invoice ? "Chiffre d’affaires TTC" : "Valeur des BL TTC",
+      money(s.sales),
+      delta(s.sales, s.previous),
+      Receipt,
+      route,
+    ],
+    [
+      "Encaissements",
+      money(s.paid),
+      delta(s.paid, s.oldPaid) + " · tous clients",
+      Wallet,
+      "/paiements",
+    ],
+    ["Clients actifs", s.clients.size, "Sur la période", Users, "/clients"],
+    [
+      "Créances clients",
+      money(s.totalDebt),
+      "Actuel · hors soldes créditeurs",
+      Banknote,
+      "/paiements",
+    ],
+    [
+      "Trésorerie",
+      money(s.cash),
+      "Solde du registre actuel",
+      Landmark,
+      "/tresorerie",
+    ],
+  ] as const;
+  const costs = [...s.costs]
+    .map(([name, value]) => ({ name, value }))
+    .sort((a, b) => b.value - a.value);
+  return (
+    <>
+      <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))] min-[1650px]:grid-cols-5">
+        {metrics.map(([caption, value, hint, Icon, href]) => (
+          <Link
+            key={caption}
+            href={href}
+            prefetch={false}
+            className="rounded-xl border bg-card p-4 hover:border-primary/60 min-w-0"
+          >
+            <div className="flex gap-2 items-center text-sm text-muted">
+              <Icon className="text-primary shrink-0" size={17} />
+              {caption}
+            </div>
+            <div className="my-2 text-xl font-semibold tracking-tight tabular-nums [overflow-wrap:anywhere]">
+              {value}
+            </div>
+            <div className="text-xs text-muted">{hint}</div>
+          </Link>
+        ))}
+      </div>
+      <p className="text-xs text-muted">
+        Variation par rapport au {displayDate(p.previous)} –{" "}
+        {displayDate(p.previousEnd)}.{" "}
+        {invoice ? "Factures seules" : "Bons seuls"}, hors brouillons,
+        historique inclus. Encaissements toutes ventes confondues.
+      </p>
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]">
+        <Card className="p-5 min-w-0">
+          <h3 className="font-semibold">
+            Ventes et encaissements{" "}
+            <span className="text-sm text-muted font-normal">· DA</span>
+          </h3>
+          <RevenueChart data={s.points} label={label} />
+        </Card>
+        <Card className="p-5 min-w-0">
+          <h3 className={title}>Suivi commercial</h3>
+          {(
+            [
+              ["Devis validés", s.accepted + " / " + s.quotes, "/devis"],
+              ["Documents de vente", s.count, route],
+              [
+                "Commandes en attente ou en cours",
+                s.orders,
+                "/commande-en-instance",
+              ],
+              ["Clients débiteurs", s.debt.length, "/paiements"],
+            ] as const
+          ).map(([text, num, url], i) => (
+            <div key={text}>
+              {i === 2 && (
+                <p className="mt-5 text-xs font-medium text-muted">
+                  SITUATION ACTUELLE
+                </p>
+              )}
+              <Link
+                prefetch={false}
+                href={url}
+                className="flex items-center justify-between gap-2 py-3 border-b text-sm hover:text-primary"
+              >
+                {text}
+                <strong className="ml-auto whitespace-nowrap">{num}</strong>
+                <ArrowUpRight size={15} />
               </Link>
+            </div>
+          ))}
+          <details className="mt-4 text-sm">
+            <summary className="cursor-pointer">
+              Clients sans nouvel achat ({s.inactive.length})
+            </summary>
+            <p className="text-xs text-muted my-2">
+              Actifs sur la période précédente uniquement, pour le type
+              sélectionné.
+            </p>
+            {s.inactive.map((id) => (
+              <p key={id}>{name(id)}</p>
             ))}
+          </details>
+        </Card>
+      </div>
+      <div className={layout}>
+        <Card className="p-5 min-w-0">
+          <h3 className={title}>Top 10 clients · TTC</h3>
+          <Rank
+            rows={[...s.clients]
+              .sort((a, b) => b[1] - a[1])
+              .slice(0, 10)
+              .map(([id, value]) => ({ name: name(id), value }))}
+          />
+        </Card>
+        <Card className="p-5 min-w-0">
+          <h3 className={title}>Top 10 produits</h3>
+          <Suspense fallback={<p>Calcul des ventes…</p>}>
+            <ProductList p={p} />
+          </Suspense>
+        </Card>
+        <Card className="p-5 min-w-0">
+          <h3 className={title}>Créances à suivre · actuelles</h3>
+          <Rank
+            empty="Aucun solde débiteur"
+            rows={s.debt.slice(0, 10).map((b) => ({
+              name: b.company_name,
+              value: Math.round(b.solde * 100),
+            }))}
+          />
+          <Link
+            className="inline-block mt-5 text-sm text-primary"
+            href="/paiements"
+            prefetch={false}
+          >
+            Voir tous les soldes →
+          </Link>
+          <div className="border-t mt-4 pt-3 space-y-2 text-sm">
+            <p>Crédits clients · {money(s.credits)}</p>
+            <p className="font-semibold">
+              Solde net · {money(s.totalDebt - s.credits)}
+            </p>
           </div>
-        </CardContent>
-      </Card>
+        </Card>
+        <Card className="p-5 min-w-0">
+          <h3 className={title}>Sorties de trésorerie</h3>
+          <p className="mb-4 text-xl font-semibold">
+            {money(costs.reduce((sum, c) => sum + c.value, 0))}
+          </p>
+          <Rank rows={costs} />
+        </Card>
+      </div>
+    </>
+  );
+}
+export default async function Dashboard({
+  searchParams,
+}: {
+  searchParams: Promise<Query>;
+}) {
+  const p = period(await searchParams);
+  return (
+    <div className="space-y-5">
+      <Filters p={p} />
+      {p.invalid ? (
+        <p role="alert">
+          Choisissez une période valide de 366 jours maximum, sans date future.
+        </p>
+      ) : !isSupabaseConfigured() ? (
+        <p>
+          Mode démonstration · Connectez Supabase pour afficher les indicateurs.
+        </p>
+      ) : (
+        <Suspense
+          key={p.key + p.from + p.to + p.source}
+          fallback={
+            <p role="status" className="p-5 animate-pulse">
+              Actualisation des indicateurs…
+            </p>
+          }
+        >
+          <Overview p={p} />
+        </Suspense>
+      )}
     </div>
   );
 }

@@ -102,6 +102,8 @@ export async function addDeposit(prospectId: string, proformaId: string, input: 
   });
   if (error) return { ok: false, error: error.message };
   revalidatePath(`/devis/${proformaId}`);
+  revalidatePath("/");
+  revalidatePath("/tresorerie");
   return { ok: true };
 }
 
@@ -110,6 +112,8 @@ export async function deleteDeposit(id: string, proformaId: string): Promise<Sim
   const { error } = await supabase.from("prospect_deposits").delete().eq("id", id);
   if (error) return { ok: false, error: error.message };
   revalidatePath(`/devis/${proformaId}`);
+  revalidatePath("/");
+  revalidatePath("/tresorerie");
   return { ok: true };
 }
 
@@ -193,5 +197,7 @@ export async function validateProforma(id: string, queue: { date_prevue: string;
   revalidatePath("/produits");
   revalidatePath("/commande-en-instance");
   revalidatePath("/paiements");
+  revalidatePath("/");
+  revalidatePath("/tresorerie");
   return { ok: true };
 }

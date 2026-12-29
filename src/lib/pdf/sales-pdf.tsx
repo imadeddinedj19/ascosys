@@ -1,3 +1,4 @@
+import { manualNote } from "@/lib/sales-note";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { renderToBuffer } from "@react-pdf/renderer";
@@ -50,7 +51,7 @@ export async function buildSalesPdf(
     total_tva: doc.total_tva,
     timbre: doc.timbre ?? 0,
     total_ttc: doc.total_ttc,
-    notes: doc.notes,
+    notes: manualNote(doc.notes),
   };
   const pdfClient: PdfClient = {
     company_name: client.company_name,

@@ -1,5 +1,6 @@
 "use server";
 
+import { storedNote } from "@/lib/sales-note";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { droitTimbreSiEspeces } from "@/lib/fiscal";
@@ -90,6 +91,8 @@ export async function saveDocument(
   let documentId = id;
 
   if (id) {
+    const { data: current } = await supabase.from("sales_documents").select("notes").eq("id",id).single();
+    if (!current) return { ok:false, error:"Document introuvable." };
     const { error } = await supabase
       .from("sales_documents")
       .update({
@@ -99,7 +102,7 @@ export async function saveDocument(
         tva_rate: tvaRate,
         statut: header.statut,
         paiement_mode: paiementMode,
-        notes: header.notes?.trim() || null,
+        notes: storedNote(current.notes, header.notes),
         total_ht: totalHt,
         total_tva: totalTva,
         timbre,
@@ -169,7 +172,11 @@ export async function saveDocument(
 
   revalidatePath("/factures");
   revalidatePath("/bons-livraison");
+  revalidatePath("/");
+  revalidatePath("/tresorerie");
   revalidatePath("/paiements");
+  revalidatePath("/");
+  revalidatePath("/tresorerie");
   return { ok: true, id: documentId! };
 }
 
@@ -250,5 +257,18 @@ export async function deleteDocuments(ids: string[]): Promise<DeleteResult> {
   if (error) return { ok: false, error: error.message };
   revalidatePath("/factures");
   revalidatePath("/bons-livraison");
+  revalidatePath("/");
+  revalidatePath("/tresorerie");
   return { ok: true };
+}
+
+export async function saveNote(id: string, value: string | null) {
+  const db = await createClient();
+  const { data } = await db.from("sales_documents").select("notes").eq("id", id).single();
+  if (!data) return "Document introuvable.";
+  const { error } = await db.from("sales_documents")
+    .update({ notes: storedNote(data.notes, value) }).eq("id", id).select("id").single();
+  if (error) return "Note non enregistrée.";
+  revalidatePath("/ventes/" + id);
+  return "Note enregistrée.";
 }

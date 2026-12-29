@@ -42,6 +42,8 @@ export async function savePayment(id: string | null, input: PaymentInput): Promi
     : await supabase.from("payments").insert(data);
   if (error) return { ok: false, error: error.message };
   revalidatePath("/paiements");
+  revalidatePath("/");
+  revalidatePath("/tresorerie");
   return { ok: true };
 }
 
@@ -51,6 +53,8 @@ export async function deletePayments(ids: string[]): Promise<ActionResult> {
   const { error } = await supabase.from("payments").delete().in("id", ids);
   if (error) return { ok: false, error: error.message };
   revalidatePath("/paiements");
+  revalidatePath("/");
+  revalidatePath("/tresorerie");
   return { ok: true };
 }
 
@@ -62,5 +66,7 @@ export async function updateOpeningBalance(clientId: string, value: string): Pro
   const { error } = await supabase.from("clients").update({ solde_ouverture: montant }).eq("id", clientId);
   if (error) return { ok: false, error: error.message };
   revalidatePath("/paiements");
+  revalidatePath("/");
+  revalidatePath("/tresorerie");
   return { ok: true };
 }

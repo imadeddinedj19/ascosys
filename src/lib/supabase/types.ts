@@ -309,6 +309,7 @@ export type Database = {
       caisse: TableConfig<Caisse>;
       transaction_categories: TableConfig<TransactionCategory>;
       transactions: TableConfig<Transaction>;
+      material_purchases: TableConfig<import("../purchases").Purchase>;
       facture_counters: TableConfig<{ year: number; last: number }>;
       bl_counters: TableConfig<{ year: number; month: number; last: number }>;
       employees: TableConfig<Employee>;
@@ -325,10 +326,12 @@ export type Database = {
     Views: {
       client_balance: ViewConfig<ClientBalance>;
       caisse_running: ViewConfig<CaisseRunning>;
+      treasury_totals: ViewConfig<{ balance: number }>;
       transactions_running: ViewConfig<TransactionRunning>;
       employee_balance: ViewConfig<EmployeeBalance>;
     };
     Functions: {
+      save_material_purchase: { Args: { payload: import("../purchases").Purchase; expected: number }; Returns: string };
       next_facture_numero: { Args: Record<string, never>; Returns: string };
       next_bl_numero: { Args: Record<string, never>; Returns: string };
       next_proforma_numero: { Args: Record<string, never>; Returns: string };

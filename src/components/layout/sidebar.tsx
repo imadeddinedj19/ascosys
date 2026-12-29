@@ -23,7 +23,7 @@ export function Sidebar() {
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
         {Object.entries(groups).map(([group, items]) => (
           <div key={group}>
-            <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70">
+            <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
               {group}
             </p>
             <ul className="space-y-0.5">

@@ -1,31 +1,55 @@
 @import "tailwindcss";
 
-/*
-  AscoSys — thème sombre "JARVIS"
-  Palette : bleu nuit profond + accent cyan (arc-reactor)
-*/
+
 :root {
-  --background: #060a14;
-  --surface: #0c1322;
-  --surface-2: #111a2e;
-  --card: #0e1626;
-  --foreground: #e6edf7;
-  --muted: #8497b5;
-  --muted-foreground: #6b7d9c;
-  --border: #1c2942;
-  --input: #16213a;
-  --ring: #22d3ee;
-
-  --primary: #22d3ee;
-  --primary-foreground: #04121a;
-  --accent: #38bdf8;
-
-  --success: #34d399;
-  --warning: #fbbf24;
-  --danger: #f87171;
-
+  color-scheme: light;
+  --background: #f5f8f5;
+  --surface: #ffffff;
+  --surface-2: #edf3ee;
+  --card: #ffffff;
+  --foreground: #121b15;
+  --muted: #526459;
+  --muted-foreground: #56685c;
+  --border: #d6e1d8;
+  --input: #eaf1eb;
+  --primary: #237619;
+  --primary-foreground: #fff;
+  --accent: #136437;
+  --success: #087448;
+  --warning: #925300;
+  --danger: #b52432;
+  --ring: var(--primary);
   --radius: 0.6rem;
 }
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #101311;
+  --surface: #171c19;
+  --surface-2: #222b25;
+  --card: #1a201c;
+  --foreground: #f4f8f4;
+  --muted: #b3c2b6;
+  --muted-foreground: #a4b5a9;
+  --border: #344139;
+  --input: #27322b;
+  --primary: #72e45a;
+  --primary-foreground: #0c190c;
+  --accent: #88e5ac;
+  --success: #56dba0;
+  --warning: #ffc465;
+  --danger: #ff858b;
+}
+
+.brand-mark { mix-blend-mode: multiply; }
+[data-theme="dark"] .brand-mark {
+  filter: grayscale(1) invert(1) brightness(3.5);
+  mix-blend-mode: screen;
+}
+[data-theme="dark"] .brand-name,
+[data-theme="dark"] .brand-name span { color: white; }
+[data-theme="dark"] .show-in-light,
+:root:not([data-theme="dark"]) .show-in-dark { display: none; }
 
 @theme inline {
   --color-background: var(--background);
@@ -63,10 +87,7 @@ body {
 }
 
 body {
-  background:
-    radial-gradient(1200px 600px at 15% -10%, rgba(34, 211, 238, 0.06), transparent 60%),
-    radial-gradient(900px 500px at 100% 0%, rgba(56, 189, 248, 0.05), transparent 55%),
-    var(--background);
+  background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -80,15 +101,15 @@ body {
   border-radius: 999px;
   border: 2px solid var(--background);
 }
-::-webkit-scrollbar-thumb:hover { background: #2a3a5c; }
+::-webkit-scrollbar-thumb:hover { background: var(--muted); }
 
 /* Effet "glow" pour les éléments d'accent */
 .glow {
-  box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.25), 0 0 24px -6px rgba(34, 211, 238, 0.45);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 25%, transparent), 0 0 24px -6px color-mix(in srgb, var(--primary) 45%, transparent);
 }
 
 .text-glow {
-  text-shadow: 0 0 18px rgba(34, 211, 238, 0.35);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--primary) 35%, transparent);
 }
 
 @keyframes pulse-ring {

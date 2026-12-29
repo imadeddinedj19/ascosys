@@ -8,6 +8,8 @@ import {
   Truck,
   Wallet,
   Coins,
+  ShoppingCart,
+  Cylinder,
   UsersRound,
   UserPlus,
   ClipboardList,
@@ -41,6 +43,8 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/commande-en-instance", label: "Commande en instance", icon: ListOrdered, group: "Production" },
 
   { href: "/tresorerie", label: "Trésorerie", icon: Coins, group: "Finances" },
+  { href: "/achats", label: "Achats", icon: ShoppingCart, group: "Finances" },
+  { href: "/matiere-premiere", label: "Matière première", icon: Cylinder, group: "Finances" },
   { href: "/situation-client", label: "Situation client", icon: ScrollText, group: "Finances" },
   { href: "/salaires", label: "Salaires", icon: UsersRound, group: "Finances" },
 

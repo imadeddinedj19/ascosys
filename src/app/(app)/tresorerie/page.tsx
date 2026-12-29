@@ -1,34 +1,119 @@
-import { PageHeader } from "@/components/layout/page-header";
 import { SupabaseNotice } from "@/components/layout/supabase-notice";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import type { Transaction, TransactionCategory } from "@/lib/supabase/types";
+import { pages } from "@/lib/dashboard";
+import { activity, purchaseInfo } from "@/lib/ledger";
 import { TresorerieView } from "./tresorerie-view";
 
 export const metadata = { title: "Trésorerie · AscoSys" };
-
-async function getData(): Promise<{
-  transactions: Transaction[];
-  categories: TransactionCategory[];
-} | null> {
-  if (!isSupabaseConfigured()) return null;
-  const supabase = await createClient();
-  const [{ data: transactions }, { data: categories }] = await Promise.all([
-    supabase.from("transactions").select("*").order("date", { ascending: false }).order("created_at", { ascending: false }),
-    supabase.from("transaction_categories").select("*").order("sort_order"),
+const preview = process.env.ASCO_PURCHASE_PREVIEW === "1";
+async function getData() {
+  const db = await createClient();
+  const [
+    manual,
+    categories,
+    payments,
+    deposits,
+    salaries,
+    clients,
+    prospects,
+    employees,
+    purchases,
+  ] = await Promise.all([
+    pages((a, b) =>
+      db
+        .from("transactions")
+        .select("*", { count: "exact" })
+        .order("id")
+        .range(a, b),
+    ),
+    pages((a, b) =>
+      db
+        .from("transaction_categories")
+        .select("*", { count: "exact" })
+        .order("id")
+        .range(a, b),
+    ),
+    pages((a, b) =>
+      db
+        .from("payments")
+        .select("*", { count: "exact" })
+        .order("id")
+        .range(a, b),
+    ),
+    pages((a, b) =>
+      db
+        .from("prospect_deposits")
+        .select("*", { count: "exact" })
+        .order("id")
+        .range(a, b),
+    ),
+    pages((a, b) =>
+      db
+        .from("salary_entries")
+        .select("*", { count: "exact" })
+        .neq("type", "accrual")
+        .order("id")
+        .range(a, b),
+    ),
+    pages((a, b) =>
+      db
+        .from("clients")
+        .select("id,company_name", { count: "exact" })
+        .order("id")
+        .range(a, b),
+    ),
+    pages((a, b) =>
+      db
+        .from("prospects")
+        .select("id,name", { count: "exact" })
+        .order("id")
+        .range(a, b),
+    ),
+    pages((a, b) =>
+      db
+        .from("employees")
+        .select("id,name", { count: "exact" })
+        .order("id")
+        .range(a, b),
+    ),
+    preview
+      ? []
+      : pages((a, b) =>
+          db
+            .from("material_purchases")
+            .select("transaction_id,lines", { count: "exact" })
+            .not("transaction_id", "is", null)
+            .order("id")
+            .range(a, b),
+        ),
   ]);
-  return { transactions: transactions ?? [], categories: categories ?? [] };
+  const linked = new Map(purchases.map((p) => [p.transaction_id, p]));
+  const transactions = manual.map((t) => {
+    const p = linked.get(t.id);
+    return p ? { ...t, ...purchaseInfo(p) } : t;
+  });
+  return {
+    categories: categories.sort((a, b) => a.sort_order - b.sort_order),
+    transactions: [
+      ...transactions,
+      ...activity(
+        payments,
+        deposits,
+        salaries,
+        new Map(clients.map((c) => [c.id, c.company_name])),
+        new Map(prospects.map((c) => [c.id, c.name])),
+        new Map(employees.map((c) => [c.id, c.name])),
+      ),
+    ],
+  };
 }
-
-export default async function TresoreriePage() {
-  const data = await getData();
-  if (data === null) {
+export default async function Page() {
+  if (!isSupabaseConfigured()) return <SupabaseNotice />;
+  const data = await getData().catch(() => null);
+  if (!data)
     return (
-      <div className="space-y-7">
-        <PageHeader title="Trésorerie" description="Dépenses, salaires, achats fournisseurs et entrées diverses" />
-        <SupabaseNotice />
-      </div>
+      <p role="alert">Registre incomplet. Actualisez la page pour réessayer.</p>
     );
-  }
-  return <TresorerieView transactions={data.transactions} categories={data.categories} />;
+  return <TresorerieView {...data} preview={preview} />;
 }

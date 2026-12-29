@@ -1,3 +1,4 @@
+import { manualNote } from "@/lib/sales-note";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { SupabaseNotice } from "@/components/layout/supabase-notice";
@@ -39,7 +40,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
     tva_rate: doc.tva_rate,
     paiement_mode: doc.paiement_mode,
     statut: doc.statut,
-    notes: doc.notes,
+    notes: manualNote(doc.notes),
     lines: (lines ?? []).map((l) => ({
       product_id: l.product_id ?? "",
       designation: l.designation,

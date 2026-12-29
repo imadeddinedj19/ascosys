@@ -43,6 +43,7 @@ export async function saveTransaction(id: string | null, input: TransactionInput
     : await supabase.from("transactions").insert(data);
   if (error) return { ok: false, error: error.message };
   revalidatePath("/tresorerie");
+  revalidatePath("/");
   return { ok: true };
 }
 
@@ -52,5 +53,6 @@ export async function deleteTransactions(ids: string[]): Promise<ActionResult> {
   const { error } = await supabase.from("transactions").delete().in("id", ids);
   if (error) return { ok: false, error: error.message };
   revalidatePath("/tresorerie");
+  revalidatePath("/");
   return { ok: true };
 }

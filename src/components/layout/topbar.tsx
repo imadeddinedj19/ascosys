@@ -1,5 +1,6 @@
 "use client";
 
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { usePathname } from "next/navigation";
 import { NAV_ITEMS } from "@/components/layout/nav";
 import { LogoutButton } from "@/components/auth/logout-button";
@@ -31,6 +32,7 @@ export function Topbar() {
             Mode démo — Supabase non connecté
           </span>
         )}
+        <ThemeToggle />
         <LogoutButton />
       </div>
     </header>

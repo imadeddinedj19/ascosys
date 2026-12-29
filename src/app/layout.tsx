@@ -14,7 +14,16 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="fr" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html suppressHydrationWarning lang="fr" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: `
+          try {
+            const saved = localStorage.getItem("ascosys-theme");
+            document.documentElement.dataset.theme = saved === "light" || saved === "dark"
+              ? saved : (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          } catch {}
+        ` }} />
+      </head>
       <body className="min-h-full">{children}</body>
     </html>
   );

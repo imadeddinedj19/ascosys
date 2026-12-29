@@ -18,6 +18,7 @@ import type { Client } from "@/lib/supabase/types";
 import type { ProductOption, PriceOverride } from "@/lib/data/catalog";
 import {
   saveDocument,
+  saveNote,
   correctNumber,
   type DocumentInput,
   type LineInput,
@@ -84,6 +85,7 @@ export function DocumentEditor({
     });
   }
   const [error, setError] = useState<string | null>(null);
+  const [noteStatus, setNoteStatus] = useState("");
   const [routeModalOpen, setRouteModalOpen] = useState(false);
 
   const [header, setHeader] = useState<DocumentInput>({
@@ -298,8 +300,10 @@ export function DocumentEditor({
         <Card>
           <CardContent className="space-y-4 pt-5">
             <div>
-              <Label htmlFor="notes">Notes</Label>
-              <Textarea id="notes" rows={3} value={header.notes ?? ""} onChange={(e) => setH("notes", e.target.value)} placeholder="Observations, conditions…" />
+              <Label htmlFor="notes">Note manuelle (facultative)</Label>
+              <Textarea id="notes" rows={3} value={header.notes ?? ""} onChange={(e) => {setNoteStatus(""); setH("notes", e.target.value)}} placeholder="Observations, conditions…" />
+              {initial && <Button className="mt-2" variant="outline" type="button" size="sm" disabled={pending} onClick={() => start(async () => {setNoteStatus(await saveNote(initial.id, header.notes));})}>Enregistrer la note seule</Button>}
+              <span role="status" className="ml-2 text-sm">{noteStatus}</span>
             </div>
             {!isFacture && !initial && (
               <div>

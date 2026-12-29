@@ -34,6 +34,8 @@ export async function saveEmployee(id: string | null, input: EmployeeInput): Pro
   const { error } = await query;
   if (error) return { ok: false, error: error.message };
   revalidatePath("/salaires");
+  revalidatePath("/");
+  revalidatePath("/tresorerie");
   return { ok: true };
 }
 
@@ -42,6 +44,8 @@ export async function deleteEmployee(id: string): Promise<ActionResult> {
   const { error } = await supabase.from("employees").delete().eq("id", id);
   if (error) return { ok: false, error: error.message };
   revalidatePath("/salaires");
+  revalidatePath("/");
+  revalidatePath("/tresorerie");
   return { ok: true };
 }
 
@@ -66,6 +70,8 @@ export async function addSalaryEntry(employeeId: string, input: SalaryEntryInput
   });
   if (error) return { ok: false, error: error.message };
   revalidatePath("/salaires");
+  revalidatePath("/");
+  revalidatePath("/tresorerie");
   return { ok: true };
 }
 
@@ -74,6 +80,8 @@ export async function deleteSalaryEntry(id: string): Promise<ActionResult> {
   const { error } = await supabase.from("salary_entries").delete().eq("id", id);
   if (error) return { ok: false, error: error.message };
   revalidatePath("/salaires");
+  revalidatePath("/");
+  revalidatePath("/tresorerie");
   return { ok: true };
 }
 
@@ -96,6 +104,8 @@ export async function addLeave(employeeId: string, input: LeaveInput): Promise<A
   });
   if (error) return { ok: false, error: error.message };
   revalidatePath("/salaires");
+  revalidatePath("/");
+  revalidatePath("/tresorerie");
   return { ok: true };
 }
 
@@ -104,5 +114,7 @@ export async function deleteLeave(id: string): Promise<ActionResult> {
   const { error } = await supabase.from("leaves").delete().eq("id", id);
   if (error) return { ok: false, error: error.message };
   revalidatePath("/salaires");
+  revalidatePath("/");
+  revalidatePath("/tresorerie");
   return { ok: true };
 }
