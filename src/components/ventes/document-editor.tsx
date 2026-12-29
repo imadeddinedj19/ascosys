@@ -18,6 +18,7 @@ import type { Client } from "@/lib/supabase/types";
 import type { ProductOption, PriceOverride } from "@/lib/data/catalog";
 import {
   saveDocument,
+  correctNumber,
   type DocumentInput,
   type LineInput,
 } from "@/app/(app)/ventes/actions";
@@ -57,6 +58,31 @@ export function DocumentEditor({
   const isFacture = mode === "facture";
   const backHref = isFacture ? "/factures" : "/bons-livraison";
   const [pending, start] = useTransition();
+  const [editingNumber, setEditingNumber] = useState(false);
+  const [number, setNumber] = useState("");
+  const [reason, setReason] = useState("");
+  const [feedback, setFeedback] = useState("");
+  const format = isFacture ? "N/AA" : "N/MM/AA";
+
+  function applyCorrection() {
+    if (!initial || pending) return;
+    const next = number.trim();
+    const warning = initial.statut === "brouillon" ? "" :
+      "Attention : document validé ou payé. Les PDF déjà transmis conserveront l’ancien numéro.\n";
+    if (!window.confirm(warning + initial.numero + " → " + next +
+      "\nCette correction sera journalisée. L’ancien numéro restera réservé. Confirmer ?")) return;
+    start(async () => {
+      try {
+        const result = await correctNumber(initial.id, initial.numero, initial.type, initial.statut, next, reason);
+        if (!result.ok) return setFeedback(result.error);
+        setEditingNumber(false);
+        setFeedback("Numéro corrigé : " + next);
+        router.refresh();
+      } catch {
+        setFeedback("Connexion interrompue. Vérifiez le numéro avant de réessayer.");
+      }
+    });
+  }
   const [error, setError] = useState<string | null>(null);
   const [routeModalOpen, setRouteModalOpen] = useState(false);
 
@@ -128,6 +154,7 @@ export function DocumentEditor({
 
   function submit(e: React.FormEvent) {
     e.preventDefault(); setError(null);
+    if (editingNumber) return;
     start(async () => {
       const res = await saveDocument(initial?.id ?? null, { ...header, type: mode }, lines);
       if (res.ok) router.push(`/ventes/${res.id}`);
@@ -170,6 +197,35 @@ export function DocumentEditor({
         }
       />
 
+      <div className="space-y-2">
+        {!initial ? (
+          <label className="block max-w-xs text-sm">Numéro ({format})
+            <Input placeholder="Automatique" value={header.manualNumber ?? ""}
+              onChange={e => setH("manualNumber", e.target.value)} />
+          </label>
+        ) : !editingNumber ? (
+          <Button type="button" variant="outline" disabled={pending} onClick={() => {
+            setNumber(initial.numero); setReason(""); setFeedback(""); setEditingNumber(true);
+          }}>Modifier le numéro</Button>
+        ) : (
+          <fieldset disabled={pending} className="space-y-3 rounded-lg border border-border p-4">
+            <legend>Corriger uniquement le numéro</legend>
+            {initial.statut !== "brouillon" && <p className="text-warning">Attention, ce document est déjà validé ou payé.</p>}
+            <label className="block text-sm">Nouveau numéro ({format})
+              <Input value={number} onChange={e => setNumber(e.target.value)} />
+            </label>
+            <label className="block text-sm">Motif de la correction
+              <Input maxLength={300} value={reason} onChange={e => setReason(e.target.value)} />
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" disabled={!reason.trim() || !number.trim() || number.trim() === initial.numero}
+                onClick={applyCorrection}>Confirmer la correction</Button>
+              <Button type="button" variant="ghost" onClick={() => {setEditingNumber(false); setFeedback("");}}>Annuler la correction</Button>
+            </div>
+          </fieldset>
+        )}
+        {feedback && <p role="status">{feedback}</p>}
+      </div>
       <Card>
         <CardContent className="grid gap-4 pt-5 sm:grid-cols-2 lg:grid-cols-4">
           <div>
@@ -290,7 +346,7 @@ export function DocumentEditor({
 
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={() => router.push(backHref)}>Annuler</Button>
-        <Button type="submit" disabled={pending}>{pending ? "Enregistrement…" : "Enregistrer"}</Button>
+        <Button type="submit" disabled={pending || editingNumber}>{pending ? "Enregistrement…" : "Enregistrer"}</Button>
       </div>
 
       {initial && !isFacture && (

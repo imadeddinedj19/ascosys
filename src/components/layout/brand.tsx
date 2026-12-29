@@ -1,18 +1,14 @@
-/** Logo / marque AscoSys — icône « arc-reactor » façon JARVIS. */
+import Image from "next/image";
+
 export function Brand({ compact = false }: { compact?: boolean }) {
   return (
     <div className="flex items-center gap-2.5">
-      <span className="relative flex h-8 w-8 items-center justify-center">
-        <span className="absolute inset-0 rounded-full border border-primary/50" />
-        <span
-          className="absolute inset-1 rounded-full border border-primary/30"
-          style={{ animation: "pulse-ring 3s ease-in-out infinite" }}
-        />
-        <span className="h-2 w-2 rounded-full bg-primary shadow-[0_0_12px_2px_rgba(34,211,238,0.8)]" />
+      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white">
+        <Image src="/asco-mark.png" width={24} height={27} alt="ASCO Trading" unoptimized />
       </span>
       {!compact && (
         <span className="text-lg font-semibold tracking-wide text-foreground">
-          Asco<span className="text-primary text-glow">Sys</span>
+          Asco<span className="text-[#40d528]">Sys</span>
         </span>
       )}
     </div>

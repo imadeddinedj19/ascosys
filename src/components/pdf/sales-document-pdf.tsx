@@ -1,5 +1,5 @@
 import {
-  Document,
+  Document, Image,
   Page,
   Text,
   View,
@@ -83,12 +83,12 @@ export function SalesDocumentPDF({
   doc,
   client,
   lines,
-  variant,
+  variant, logo,
 }: {
   doc: PdfDocument;
   client: PdfClient;
   lines: PdfLine[];
-  variant: PdfVariant;
+  variant: PdfVariant; logo?: string;
 }) {
   const isFacture = variant === "facture";
   const showPrices = variant !== "bon-facture";
@@ -99,7 +99,8 @@ export function SalesDocumentPDF({
       <Page size="A4" style={styles.page}>
         {/* En-tête entreprise */}
         <View style={styles.headerRow}>
-          <View>
+          {logo && <Image src={logo} style={{width: 34, height: 54, marginRight: 12}} />}
+          <View style={{flex: 1, paddingRight: 8}}>
             <Text style={styles.company}>{COMPANY.name}</Text>
             <Text style={styles.activity}>{COMPANY.activity}</Text>
             <Text style={styles.small}>{COMPANY.address}</Text>

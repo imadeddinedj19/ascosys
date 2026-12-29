@@ -75,6 +75,7 @@ export type SalesDocumentType = "bon" | "facture";
 export type SalesDocumentStatut = "brouillon" | "valide" | "paye";
 
 export type SalesDocument = {
+  correction_reason?: string | null;
   id: string;
   numero: string;
   date: string;

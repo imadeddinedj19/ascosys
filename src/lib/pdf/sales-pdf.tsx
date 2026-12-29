@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -72,8 +74,9 @@ export async function buildSalesPdf(
   const variant: PdfVariant =
     kind === "facture" ? "facture" : doc.type === "facture" ? "bon-facture" : "bon";
 
+  const logo = await readFile(path.join(process.cwd(), "public/asco-trading.png"));
   const buffer = await renderToBuffer(
-    <SalesDocumentPDF doc={pdfDoc} client={pdfClient} lines={pdfLines} variant={variant} />,
+    <SalesDocumentPDF logo={"data:image/png;base64," + logo.toString("base64")} doc={pdfDoc} client={pdfClient} lines={pdfLines} variant={variant} />,
   );
 
   const prefix = kind === "facture" ? "Facture" : "BL";

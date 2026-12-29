@@ -19,6 +19,7 @@ export type LineInput = {
 };
 
 export type DocumentInput = {
+  manualNumber?: string;
   date: string;
   client_id: string;
   type: SalesDocumentType;
@@ -35,6 +36,25 @@ const num = (v: string): number => {
   return Number.isFinite(x) ? x : 0;
 };
 const round2 = (n: number) => Math.round(n * 100) / 100;
+
+function validNumber(value: string, type: SalesDocumentType) {
+  return type === "facture" ? /^[1-9]\d{0,8}\/\d{2}$/.test(value)
+    : /^[1-9]\d{0,8}\/(0[1-9]|1[0-2])\/\d{2}$/.test(value);
+}
+
+export async function correctNumber(id: string, previous: string, type: SalesDocumentType,
+  status: SalesDocumentStatut, next: string, reason: string): Promise<ActionResult> {
+  if (!validNumber(next, type) || previous === next) return {ok:false, error:"Vérifiez le nouveau numéro."};
+  if (!reason.trim() || reason.length > 300) return {ok:false, error:"Motif obligatoire (300 caractères maximum)."};
+  const db = await createClient();
+  const {data,error} = await db.from("sales_documents")
+    .update({numero:next, correction_reason:reason.trim()})
+    .eq("id",id).eq("numero",previous).eq("type",type).eq("statut",status).select("id").maybeSingle();
+  if (error) return {ok:false,error:error.code === "23505" ? "Numéro déjà utilisé." : "Correction impossible. Vérifiez le journal de numérotation."};
+  if (!data) return {ok:false,error:"Document modifié ou inaccessible. Actualisez la page."};
+  for (const path of ["/factures","/bons-livraison","/paiements","/situation-client","/ventes/"+id]) revalidatePath(path);
+  return {ok:true,id};
+}
 
 export async function saveDocument(
   id: string | null,
@@ -90,10 +110,13 @@ export async function saveDocument(
     await supabase.from("sales_document_lines").delete().eq("document_id", id);
   } else {
     // Attribue le numéro selon le type : facture N/YY, bon N/MM/YY.
-    const { data: numero, error: numErr } = await supabase.rpc(
-      isFacture ? "next_facture_numero" : "next_bl_numero",
-    );
-    if (numErr) return { ok: false, error: numErr.message };
+    let numero = header.manualNumber?.trim();
+    if (numero && !validNumber(numero, header.type)) return {ok:false,error:"Format de numéro incorrect."};
+    if (!numero) {
+      const result = await supabase.rpc(isFacture ? "next_facture_numero" : "next_bl_numero");
+      if (result.error) return {ok:false,error:result.error.message};
+      numero = result.data;
+    }
 
     const { data, error } = await supabase
       .from("sales_documents")
@@ -113,7 +136,7 @@ export async function saveDocument(
       })
       .select("id, numero")
       .single();
-    if (error) return { ok: false, error: error.message };
+    if (error) return { ok: false, error: error.code === "23505" ? "Numéro déjà utilisé." : error.message };
     documentId = data!.id;
 
     // Bon de livraison : paiement encaissé à la livraison → déduit du solde client.

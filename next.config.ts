@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  outputFileTracingIncludes: { "/ventes/**": ["./public/asco-trading.png"] },
   turbopack: { root: process.cwd() },
   // Réutilisation brève dans l'onglet lors des allers-retours entre listes.
   experimental: { staleTimes: { dynamic: 10 } },
