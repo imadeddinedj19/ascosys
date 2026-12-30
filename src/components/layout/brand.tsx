@@ -8,7 +8,7 @@ export function Brand({ compact = false }: { compact?: boolean }) {
       </span>
       {!compact && (
         <span className="brand-name text-lg font-semibold tracking-wide text-foreground">
-          Asco<span className="text-primary">Sys</span>
+          Asco<span className="text-foreground">Sys</span>
         </span>
       )}
     </div>

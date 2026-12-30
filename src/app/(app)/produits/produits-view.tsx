@@ -1,5 +1,6 @@
 "use client";
 
+import { traceUrl } from "@/lib/trace-url";
 import { useMemo, useState, useTransition } from "react";
 import { Plus, Pencil, Trash2, Search, FileText, Upload } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
@@ -76,7 +77,16 @@ export function ProduitsView({
   function openEdit(p: Product) { setEditing(p); setForm(toForm(p)); setError(null); setOpen(true); }
   function set<K extends keyof ProductInput>(k: K, v: string | boolean) { setForm((f) => ({ ...f, [k]: v })); }
 
-  const traceUrl = (path: string) => supabase.storage.from("traces").getPublicUrl(path).data.publicUrl;
+  function traceLink(path: string, compact = false) {
+    const href = traceUrl(path, key => supabase.storage.from("traces").getPublicUrl(key).data.publicUrl);
+    if (!href) return <span className="text-xs text-danger">Lien PDF invalide</span>;
+    const label = compact ? "PDF" : /^https:\/\/(drive|docs)\.google\.com\//i.test(href) ? "Ouvrir dans Google Drive" : traceName(path);
+    return (
+      <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
+        <FileText className="size-3.5" /> {label}
+      </a>
+    );
+  }
 
   async function onTraceFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -142,9 +152,7 @@ export function ProduitsView({
               <TableCell className="font-mono text-xs text-muted">{p.forme_id ? formeRef.get(p.forme_id) ?? "—" : "—"}</TableCell>
               <TableCell>
                 {p.trace ? (
-                  <a href={traceUrl(p.trace)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
-                    <FileText className="size-3.5" /> PDF
-                  </a>
+                  traceLink(p.trace, true)
                 ) : <span className="text-muted-foreground">—</span>}
               </TableCell>
               <TableCell>{p.active ? <Badge variant="success">Actif</Badge> : <Badge variant="neutral">Inactif</Badge>}</TableCell>
@@ -185,9 +193,7 @@ export function ProduitsView({
                 </label>
                 {form.trace && (
                   <>
-                    <a href={traceUrl(form.trace)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
-                      <FileText className="size-3.5" /> {traceName(form.trace)}
-                    </a>
+                    {traceLink(form.trace)}
                     <button type="button" onClick={() => set("trace", "")} className="text-xs text-danger hover:underline">Retirer</button>
                   </>
                 )}

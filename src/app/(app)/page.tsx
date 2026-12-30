@@ -28,10 +28,10 @@ const money = (n: number) => formatDZD(n / 100);
 const pill =
   "inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium hover:bg-surface-2";
 const layout =
-  "grid gap-4 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 min-[1600px]:grid-cols-4";
+  "grid gap-4 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 min-[1400px]:grid-cols-3";
 const title = "text-base font-semibold mb-4";
 function delta(now: number, before: number) {
-  if (!before) return now ? "Sans base de comparaison" : "Aucune activité";
+  if (!before) return now ? "Sans référence" : "Aucune activité";
   const pct = (100 * (now - before)) / Math.abs(before);
   return (
     pct.toLocaleString("fr-FR", {
@@ -216,7 +216,7 @@ async function Overview({ p }: { p: Period }) {
     [
       "Créances clients",
       money(s.totalDebt),
-      "Actuel · hors soldes créditeurs",
+      "Hors soldes créditeurs",
       Banknote,
       "/paiements",
     ],
@@ -233,22 +233,38 @@ async function Overview({ p }: { p: Period }) {
     .sort((a, b) => b.value - a.value);
   return (
     <>
-      <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))] min-[1650px]:grid-cols-5">
+      <div className="metrics">
         {metrics.map(([caption, value, hint, Icon, href]) => (
           <Link
             key={caption}
             href={href}
             prefetch={false}
-            className="rounded-xl border bg-card p-4 hover:border-primary/60 min-w-0"
+            className="metric bg-card"
           >
-            <div className="flex gap-2 items-center text-sm text-muted">
+            <div className="flex gap-2 items-center text-[13px] text-muted">
               <Icon className="text-primary shrink-0" size={17} />
               {caption}
             </div>
-            <div className="my-2 text-xl font-semibold tracking-tight tabular-nums [overflow-wrap:anywhere]">
-              {value}
+            <div className="amount">
+              {typeof value === "string" && value.endsWith(" DA") ? (
+                <>
+                  {value.slice(0, -3)} <small>DA</small>
+                </>
+              ) : (
+                value
+              )}
             </div>
-            <div className="text-xs text-muted">{hint}</div>
+            <div
+              className={
+                /^[+]/.test(hint)
+                  ? "text-xs text-success"
+                  : /^[-−]/.test(hint)
+                    ? "text-xs text-danger"
+                    : "text-xs text-muted"
+              }
+            >
+              {hint}
+            </div>
           </Link>
         ))}
       </div>
@@ -258,6 +274,49 @@ async function Overview({ p }: { p: Period }) {
         {invoice ? "Factures seules" : "Bons seuls"}, hors brouillons,
         historique inclus. Encaissements toutes ventes confondues.
       </p>
+
+      <section>
+        <h3 className="mb-3 font-semibold">Suivi commercial</h3>
+        <div className="activity-strip">
+          {(
+            [
+              [
+                "Devis validés",
+                s.accepted,
+                "Sur " + s.quotes + " devis",
+                "/devis",
+              ],
+              [
+                "Ventes",
+                s.count,
+                invoice ? "Factures" : "Bons de livraison",
+                route,
+              ],
+              [
+                "Commandes",
+                s.orders,
+                "En attente ou en cours",
+                "/commande-en-instance",
+              ],
+              [
+                "Clients débiteurs",
+                s.debt.length,
+                "Actuellement",
+                "/paiements",
+              ],
+            ] as const
+          ).map(([label, n, sub, href]) => (
+            <Link key={label} href={href} prefetch={false}>
+              <strong>{n}</strong>
+              <span>
+                {label}
+                <small>{sub}</small>
+              </span>
+              <ArrowUpRight size={14} className="ml-auto shrink-0 text-muted" />
+            </Link>
+          ))}
+        </div>
+      </section>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]">
         <Card className="p-5 min-w-0">
           <h3 className="font-semibold">
@@ -266,37 +325,14 @@ async function Overview({ p }: { p: Period }) {
           </h3>
           <RevenueChart data={s.points} label={label} />
         </Card>
-        <Card className="p-5 min-w-0">
-          <h3 className={title}>Suivi commercial</h3>
-          {(
-            [
-              ["Devis validés", s.accepted + " / " + s.quotes, "/devis"],
-              ["Documents de vente", s.count, route],
-              [
-                "Commandes en attente ou en cours",
-                s.orders,
-                "/commande-en-instance",
-              ],
-              ["Clients débiteurs", s.debt.length, "/paiements"],
-            ] as const
-          ).map(([text, num, url], i) => (
-            <div key={text}>
-              {i === 2 && (
-                <p className="mt-5 text-xs font-medium text-muted">
-                  SITUATION ACTUELLE
-                </p>
-              )}
-              <Link
-                prefetch={false}
-                href={url}
-                className="flex items-center justify-between gap-2 py-3 border-b text-sm hover:text-primary"
-              >
-                {text}
-                <strong className="ml-auto whitespace-nowrap">{num}</strong>
-                <ArrowUpRight size={15} />
-              </Link>
-            </div>
-          ))}
+        <Card className="p-5 min-w-0 max-h-[440px] overflow-auto">
+          <h3 className={title}>Top 10 clients · TTC</h3>
+          <Rank
+            rows={[...s.clients]
+              .sort((a, b) => b[1] - a[1])
+              .slice(0, 10)
+              .map(([id, value]) => ({ name: name(id), value }))}
+          />
           <details className="mt-4 text-sm">
             <summary className="cursor-pointer">
               Clients sans nouvel achat ({s.inactive.length})
@@ -312,15 +348,6 @@ async function Overview({ p }: { p: Period }) {
         </Card>
       </div>
       <div className={layout}>
-        <Card className="p-5 min-w-0">
-          <h3 className={title}>Top 10 clients · TTC</h3>
-          <Rank
-            rows={[...s.clients]
-              .sort((a, b) => b[1] - a[1])
-              .slice(0, 10)
-              .map(([id, value]) => ({ name: name(id), value }))}
-          />
-        </Card>
         <Card className="p-5 min-w-0">
           <h3 className={title}>Top 10 produits</h3>
           <Suspense fallback={<p>Calcul des ventes…</p>}>

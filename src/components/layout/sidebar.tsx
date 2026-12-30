@@ -1,62 +1,176 @@
 "use client";
-
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { NAV_ITEMS } from "@/components/layout/nav";
-import { Brand } from "@/components/layout/brand";
-import { cn } from "@/lib/utils";
+import { useState, useRef } from "react";
+import {
+  ChevronDown,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
+  Folder,
+  BriefcaseBusiness,
+  Factory,
+  Wallet,
+  LayoutDashboard,
+  Settings2,
+} from "lucide-react";
+import { Brand } from "./brand";
+import { NAV_ITEMS } from "./nav";
 
+const groups = Array.from(new Set(NAV_ITEMS.map((item) => item.group)));
+const symbols = [
+  LayoutDashboard,
+  Folder,
+  BriefcaseBusiness,
+  Factory,
+  Wallet,
+  Settings2,
+];
+const inks = ["#536eed", "#ef892e", "#18ad90", "#dd598c", "#5089df", "#9167d5"];
 export function Sidebar() {
-  const pathname = usePathname();
-
-  // Regroupe les entrées par section
-  const groups = NAV_ITEMS.reduce<Record<string, typeof NAV_ITEMS>>((acc, item) => {
-    (acc[item.group] ??= []).push(item);
-    return acc;
-  }, {});
-
+  const path = usePathname();
+  const current =
+    NAV_ITEMS.find(
+      (item) =>
+        item.href === path ||
+        (item.href !== "/" && path.startsWith(item.href + "/")),
+    )?.href ?? (path.startsWith("/ventes") ? "/factures" : "");
+  const [folded, fold] = useState(false);
+  const [closed, setClosed] = useState<string[]>([]);
+  const panel = useRef<HTMLElement>(null);
+  function jump(group: string) {
+    fold(false);
+    setClosed((prev) => prev.filter((x) => x !== group));
+    requestAnimationFrame(() => {
+      const target = panel.current?.querySelector<HTMLButtonElement>(
+        '[data-section="' + group + '"]',
+      );
+      target?.focus({ preventScroll: true });
+      if (target) {
+        const scroll = target.closest(".drawer-body");
+        if (scroll)
+          scroll.scrollTo({
+            top:
+              target.getBoundingClientRect().top -
+              scroll.getBoundingClientRect().top +
+              scroll.scrollTop -
+              10,
+            behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+              ? "instant"
+              : "smooth",
+          });
+      }
+    });
+  }
   return (
-    <aside className="hidden md:flex w-60 shrink-0 flex-col border-r border-border bg-surface/60 backdrop-blur-sm">
-      <div className="flex h-16 items-center px-5 border-b border-border">
-        <Brand />
-      </div>
-      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
-        {Object.entries(groups).map(([group, items]) => (
-          <div key={group}>
-            <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-              {group}
-            </p>
-            <ul className="space-y-0.5">
-              {items.map((item) => {
-                const active =
-                  item.href === "/"
-                    ? pathname === "/"
-                    : pathname.startsWith(item.href);
-                const Icon = item.icon;
-                return (
-                  <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      className={cn(
-                        "group flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
-                        active
-                          ? "bg-primary/10 text-primary border border-primary/20"
-                          : "text-muted hover:bg-surface-2 hover:text-foreground border border-transparent",
-                      )}
-                    >
-                      <Icon className="size-4 shrink-0" />
-                      <span className="truncate">{item.label}</span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+    <>
+      <aside className="rail" aria-label="Raccourcis">
+        <Link href="/" aria-label="Accueil AscoSys">
+          <Brand compact />
+        </Link>
+        {groups.map((group, i) => {
+          const Icon = symbols[i] ?? Folder;
+          const active = NAV_ITEMS.some(
+            (item) => item.group === group && item.href === current,
+          );
+          return (
+            <button
+              key={group}
+              aria-label={group}
+              data-tip={group}
+              data-active={active}
+              onClick={() => jump(group)}
+            >
+              <Icon size={18} />
+            </button>
+          );
+        })}
+        <button
+          className="mt-auto"
+          aria-expanded={!folded}
+          aria-label={
+            folded ? "Afficher la navigation" : "Masquer la navigation"
+          }
+          data-tip={folded ? "Afficher la navigation" : "Masquer la navigation"}
+          onClick={() => fold(!folded)}
+        >
+          {folded ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+        </button>
+      </aside>
+      <aside className="drawer" data-folded={folded} inert={folded} ref={panel}>
+        <div className="drawer-body">
+          <div className="flex items-center justify-between mb-3 pl-1">
+            <strong className="font-semibold text-[15px]">
+              Espace de travail
+            </strong>
+            <button
+              aria-label="Réduire le panneau"
+              title="Réduire le panneau"
+              onClick={() => fold(true)}
+              className="p-1 text-muted hover:text-foreground"
+            >
+              <PanelLeftClose size={16} />
+            </button>
           </div>
-        ))}
-      </nav>
-      <div className="border-t border-border px-5 py-3">
-        <p className="text-[11px] text-muted-foreground">AscoSys 1.0 · ATG</p>
-      </div>
-    </aside>
+          <Link
+            className="create-entry"
+            href="/ventes/nouveau?type=facture"
+            prefetch={false}
+          >
+            <Plus size={16} />
+            Nouvelle facture
+          </Link>
+          <nav aria-label="Rubriques">
+            {groups.map((group) => {
+              const expanded = !closed.includes(group);
+              return (
+                <section key={group}>
+                  <button
+                    data-section={group}
+                    aria-expanded={expanded}
+                    className="section-toggle"
+                    onClick={() =>
+                      setClosed((old) =>
+                        expanded
+                          ? [...old, group]
+                          : old.filter((g) => g !== group),
+                      )
+                    }
+                  >
+                    {group}
+                    <ChevronDown size={14} />
+                  </button>
+                  <div className="tree" data-open={expanded} inert={!expanded}>
+                    <div>
+                      {NAV_ITEMS.filter((i) => i.group === group).map(
+                        ({ label, href, icon: Icon }, index) => (
+                          <Link
+                            key={href}
+                            href={href}
+                            prefetch={false}
+                            aria-current={href === current ? "page" : undefined}
+                          >
+                            <Icon
+                              size={16}
+                              color={
+                                group === "Général" || group === "Système"
+                                  ? "currentColor"
+                                  : inks[index % inks.length]
+                              }
+                              strokeWidth={2.2}
+                            />
+                            {label}
+                          </Link>
+                        ),
+                      )}
+                    </div>
+                  </div>
+                </section>
+              );
+            })}
+          </nav>
+        </div>
+      </aside>
+    </>
   );
 }

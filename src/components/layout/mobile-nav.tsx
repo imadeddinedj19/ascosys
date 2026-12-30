@@ -73,7 +73,7 @@ export function MobileNav() {
             role="dialog"
             aria-modal="true"
             aria-label="Menu principal"
-            className="fixed left-0 top-0 flex h-full w-72 max-w-[85vw] flex-col border-r border-border bg-surface shadow-2xl"
+            className="mobile-sheet fixed left-0 top-0 flex h-full w-72 max-w-[85vw] flex-col border-r border-border bg-surface shadow-2xl"
           >
             <div className="flex h-16 items-center justify-between border-b border-border px-5">
               <Brand />
@@ -107,7 +107,7 @@ export function MobileNav() {
                             className={cn(
                               "flex items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors",
                               active
-                                ? "border border-primary/20 bg-primary/10 text-primary"
+                                ? "border border-transparent bg-surface-2 text-foreground"
                                 : "border border-transparent text-muted hover:bg-surface-2 hover:text-foreground",
                             )}
                           >

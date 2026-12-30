@@ -43,7 +43,7 @@ export function Rank({
             </div>
             <div className="mt-1.5 h-1.5 rounded-full bg-surface-2">
               <div
-                className="h-full rounded-full bg-primary"
+                className="h-full rounded-full bg-[var(--ink-blue)]"
                 style={{ width: Math.max(0, (r.value / max) * 100) + "%" }}
               />
             </div>

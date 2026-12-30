@@ -20,8 +20,8 @@ export function RevenueChart({
 }) {
   const [visible, set] = useState({ sales: true, paid: true });
   const series = [
-    { key: "sales", name: label, color: "var(--primary)" },
-    { key: "paid", name: "Encaissements", color: "var(--muted)" },
+    { key: "sales", name: label, color: "var(--ink-blue)" },
+    { key: "paid", name: "Encaissements", color: "var(--ink-orange)" },
   ] as const;
   return (
     <>

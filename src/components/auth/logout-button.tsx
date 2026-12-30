@@ -17,7 +17,7 @@ export function LogoutButton() {
   }
 
   return (
-    <Button variant="ghost" size="sm" onClick={handleLogout}>
+    <Button aria-label="Déconnexion" variant="ghost" size="sm" onClick={handleLogout}>
       <LogOut className="size-4" />
       <span className="hidden sm:inline">Déconnexion</span>
     </Button>
