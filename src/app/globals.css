@@ -178,7 +178,7 @@ body {
   color: var(--muted);
 }
 .workspace-top > button:hover,
-.rail button:hover,
+.rail [data-tip]:hover,
 .tree a:hover,
 .section-toggle:hover,
 .create-entry:hover {
@@ -247,12 +247,12 @@ body {
   gap: 6px;
   padding-bottom: 14px;
 }
-.rail > a {
+.rail > a:first-child {
   height: var(--top);
   display: grid;
   place-items: center;
 }
-.rail button {
+.rail [data-tip] {
   display: grid;
   place-items: center;
   width: 34px;
@@ -264,11 +264,11 @@ body {
     background 0.16s,
     color 0.16s;
 }
-.rail button[data-active="true"] {
+.rail [data-tip][data-active="true"] {
   color: var(--ink-blue);
   background: color-mix(in srgb, var(--ink-blue) 10%, transparent);
 }
-.rail button::after {
+.rail [data-tip]::after {
   content: attr(data-tip);
   background: var(--foreground);
   color: var(--surface);
@@ -285,8 +285,8 @@ body {
     opacity 0.15s,
     transform 0.15s;
 }
-.rail button:hover::after,
-.rail button:focus-visible::after {
+.rail [data-tip]:hover::after,
+.rail [data-tip]:focus-visible::after {
   opacity: 1;
   transform: none;
   transition-delay: 180ms;

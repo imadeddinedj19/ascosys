@@ -69,20 +69,24 @@ export function Sidebar() {
           <Brand compact />
         </Link>
         {groups.map((group, i) => {
+          const first = NAV_ITEMS.find((item) => item.group === group)!;
           const Icon = symbols[i] ?? Folder;
           const active = NAV_ITEMS.some(
             (item) => item.group === group && item.href === current,
           );
           return (
-            <button
+            <Link
               key={group}
+              href={first.href}
+              prefetch={false}
+              aria-current={path === first.href ? "page" : undefined}
               aria-label={group}
-              data-tip={group}
+              data-tip={group + " · " + first.label}
               data-active={active}
-              onClick={() => jump(group)}
+              onNavigate={() => jump(group)}
             >
               <Icon size={18} />
-            </button>
+            </Link>
           );
         })}
         <button
