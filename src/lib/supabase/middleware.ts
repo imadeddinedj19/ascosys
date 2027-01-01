@@ -46,7 +46,7 @@ export async function updateSession(request: NextRequest) {
   }
 
   // Connecté et sur /login → rediriger vers l'accueil.
-  if (user && isAuthRoute) {
+  if (user && isAuthRoute && request.nextUrl.pathname !== "/login/reset") {
     const url = request.nextUrl.clone();
     url.pathname = "/";
     return NextResponse.redirect(url);

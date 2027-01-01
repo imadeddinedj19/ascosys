@@ -9,13 +9,23 @@ import { Label } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
-export function LoginForm() {
+import { PasswordRecovery } from "./password-recovery";
+
+export function LoginForm({ reset = false }: { reset?: boolean }) {
+  const [forgot, setForgot] = useState(false);
   const router = useRouter();
   const configured = isSupabaseConfigured();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  if (configured && (forgot || reset)) {
+    return <PasswordRecovery reset={reset} initialEmail={email} back={() => {
+      if (reset) window.location.replace("/login");
+      else setForgot(false);
+    }} />;
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -89,6 +99,10 @@ export function LoginForm() {
       <Button type="submit" className="w-full" disabled={loading}>
         {loading ? "Connexion…" : "Se connecter"}
       </Button>
+      <button type="button" className="w-full text-sm underline" disabled={loading}
+        onClick={() => { setPassword(""); setError(null); setForgot(true); }}>
+        Mot de passe oublié ?
+      </button>
     </form>
   );
 }
